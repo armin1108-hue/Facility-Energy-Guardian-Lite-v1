@@ -161,9 +161,9 @@ with col_right:
         if docx_path and os.path.exists(docx_path):
             with open(docx_path, "rb") as file:
                 download_container.download_button(
-                    label="📥 이사회 보고용 1페이지 요약 Word 문서 다운로드",
+                    label="📥 이사회 보고용 10페이지 종합 Word 보고서 다운로드",
                     data=file,
-                    file_name="미래캠퍼스_에너지진단_요약서.docx",
+                    file_name="미래캠퍼스_에너지정밀종합진단보고서_10P.docx",
                     mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     key="demo_down_docx"
                 )
@@ -258,7 +258,7 @@ if start_btn:
             results_container.code(res['data']['summary'], language="markdown")
         elif step_num == 7:
             results_container.markdown("##### 📝 의결 보고서 최종 산출")
-            results_container.success("이사회/교육청 보고용 1페이지 요약 워드 문서 및 엑셀 데이터 파일 생성에 성공하였습니다.")
+            results_container.success("이사회/교육청 보고용 10페이지 정밀 종합 워드 보고서 및 엑셀 데이터 파일 생성에 성공하였습니다.")
             
         time.sleep(1.0)
         

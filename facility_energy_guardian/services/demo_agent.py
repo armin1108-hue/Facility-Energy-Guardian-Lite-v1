@@ -48,8 +48,8 @@ class DemoAgent:
             },
             {
                 "step": 7,
-                "name": "1페이지 보고서 자동 생성 (generate_one_page_report)",
-                "agent_msg": "이사회/교육청 보고용 1페이지 요약서(Word, Excel)를 생성했습니다.",
+                "name": "10페이지 종합 보고서 자동 생성 (generate_one_page_report)",
+                "agent_msg": "이사회/교육청 보고용 10페이지 정밀 종합 의사결정서(Word, Excel)를 생성했습니다.",
                 "action": self._step_generate_report
             }
         ]
@@ -58,7 +58,6 @@ class DemoAgent:
         site_id = database.load_sample_data()
         context["site_id"] = site_id
         
-        # 로드된 데이터 정보 조회
         conn = database.get_connection()
         site_name = conn.execute("SELECT site_name FROM Site WHERE id = ?", (site_id,)).fetchone()[0]
         building_count = conn.execute("SELECT COUNT(*) FROM Building WHERE site_id = ?", (site_id,)).fetchone()[0]
@@ -137,7 +136,6 @@ class DemoAgent:
         site_id = context.get("site_id")
         risk_summary = rv.generate_risk_summary(site_id)
         
-        # 간단 요약 로그
         risks = rv.get_risk_verifications(site_id)
         high_risk_count = len(risks[risks['risk_level'] == '높음'])
         log_msg = f"리스크 수준 점검 완료. '높음' 등급 항목 {high_risk_count}개 발견. 관리 대책 매핑 완료."
@@ -154,8 +152,6 @@ class DemoAgent:
     def _step_generate_report(self, context):
         site_id = context.get("site_id")
         
-        # 보고서 저장 디렉토리 설정 (artifacts 디렉토리 또는 임시 디렉토리)
-        # Streamlit 앱 실행 시 다운로드를 제공하기 위해 로컬 경로에 저장
         report_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "reports")
         os.makedirs(report_dir, exist_ok=True)
         
@@ -168,7 +164,7 @@ class DemoAgent:
         context["docx_path"] = docx_path
         context["xlsx_path"] = xlsx_path
         
-        log_msg = f"Word 파일({os.path.basename(docx_path)}) 및 Excel 파일({os.path.basename(xlsx_path)}) 저장 완료."
+        log_msg = f"10페이지 워드 보고서({os.path.basename(docx_path)}) 및 데이터 백업 엑셀({os.path.basename(xlsx_path)}) 저장 완료."
         return {
             "status": "success",
             "log": log_msg,

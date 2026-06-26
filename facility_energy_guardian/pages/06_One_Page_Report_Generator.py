@@ -42,71 +42,16 @@ css_code = f"""
         border-right: 1px solid {border_color} !important;
     }}
     
-    /* Report Preview Container */
-    .report-preview-container {{
+    /* Document Sheet style for Cover Preview */
+    .doc-page-cover {{
         background: #ffffff;
         color: #09090b;
         border: 2px solid #e4e4e7;
         border-radius: 12px;
-        padding: 2.5rem;
-        font-size: 0.85rem;
+        padding: 3rem;
         box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        max-width: 900px;
-        margin: 0 auto;
-    }}
-    
-    .report-title {{
-        font-size: 1.5rem;
-        font-weight: 800;
-        text-align: center;
-        color: #09090b;
-        margin-bottom: 0.5rem;
-    }}
-    .report-meta {{
-        font-size: 0.8rem;
-        text-align: right;
-        color: #71717a;
-        margin-bottom: 1.5rem;
-        border-bottom: 2px solid #09090b;
-        padding-bottom: 0.5rem;
-    }}
-    
-    .report-section {{
-        margin-bottom: 1.25rem;
-    }}
-    .report-section-title {{
-        font-size: 1.05rem;
-        font-weight: 700;
-        color: #2563eb;
-        border-bottom: 1px solid #e4e4e7;
-        padding-bottom: 0.25rem;
-        margin-bottom: 0.6rem;
-    }}
-    
-    .report-grid {{
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1.5rem;
-        margin-bottom: 1rem;
-    }}
-    
-    /* Table for Preview */
-    .r-table {{
-        width: 100%;
-        border-collapse: collapse;
-        margin-top: 0.5rem;
-        font-size: 0.8rem;
-    }}
-    .r-table th {{
-        background: #f4f4f5;
-        font-weight: 700;
-        border: 1px solid #e4e4e7;
-        padding: 0.4rem;
-        text-align: center;
-    }}
-    .r-table td {{
-        border: 1px solid #e4e4e7;
-        padding: 0.4rem;
+        max-width: 700px;
+        margin: 0 auto 2rem;
         text-align: center;
     }}
 </style>
@@ -114,8 +59,8 @@ css_code = f"""
 st.markdown(css_code, unsafe_allow_html=True)
 
 # 3. Header
-st.title("📝 One Page Report Generator")
-st.markdown("수집된 청구 데이터, 에너지 개선 우선순위, 태양광 검토 시나리오 및 위험 요인을 바탕으로 이사회/교육청 의결 보고용 1페이지 요약 리포트를 다운로드합니다.")
+st.title("📝 10-Page Board Report Generator")
+st.markdown("건물시설관리자가 최고의사결정자(이사회, 대표, 교육청 등)에게 보고하기 위한 정밀 10페이지 종합 의사결정용 워드 보고서를 빌드하고 다운로드합니다.")
 
 # 전역 선택된 사업장 ID
 site_id = st.session_state.get("selected_site_id")
@@ -123,43 +68,35 @@ site_id = st.session_state.get("selected_site_id")
 if not site_id:
     st.warning("선택된 사업장이 없습니다. 상단 또는 사이드바에서 사업장을 먼저 생성/선택해 주세요.")
 else:
-    # 1. DB에서 사업장 정보 조회
     conn = database.get_connection()
     site = conn.execute("SELECT * FROM Site WHERE id = ?", (site_id,)).fetchone()
     conn.close()
     
     st.subheader(f"🏢 대상 사업장: {site['site_name']} ({site['site_type']})")
     
-    # 2. 관련 데이터 조회
+    # 데이터 조회
     energy_summary = ea.analyze_energy_bill(site_id)
     scenarios = ea.calculate_saving_scenarios(site_id)
     buildings_scored, rec_text = pa.rank_building_priority(site_id)
     solar_info = sc.get_solar_scenario(site_id)
     risks = rv.get_risk_verifications(site_id)
     
-    # 데이터 유무에 따른 가이드
-    if energy_summary['total_amount'] == 0 or buildings_scored.empty:
-        st.warning("⚠️ 현재 전기요금 데이터 혹은 건물 데이터가 충분하지 않습니다. 대시보드나 각 입력 페이지에서 기초 정보를 기입해 주세요.")
-    
-    # 3. 보고서 생성 폴더 준비
+    # 4. 파일 생성 및 저장 폴더 준비
     report_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "reports")
     os.makedirs(report_dir, exist_ok=True)
     
-    docx_filename = f"Energy_Guardian_Report_{site_id}.docx"
-    xlsx_filename = f"Energy_Guardian_Report_{site_id}.xlsx"
+    docx_path = os.path.join(report_dir, f"Energy_Guardian_Report_{site_id}.docx")
+    xlsx_path = os.path.join(report_dir, f"Energy_Guardian_Report_{site_id}.xlsx")
     
-    docx_path = os.path.join(report_dir, docx_filename)
-    xlsx_path = os.path.join(report_dir, xlsx_filename)
-    
-    # 4. 파일 생성 트리거 버튼
-    st.markdown("##### 📁 산출물 다운로드 파일 빌드")
+    st.markdown("##### 📁 산출물 보고서 파일 빌드")
     c_btn1, c_btn2 = st.columns(2)
     with c_btn1:
-        if st.button("🚀 Word / Excel 보고서 즉시 빌드 및 생성", use_container_width=True):
-            with st.spinner("전문가용 요약 보고서를 렌더링 중입니다..."):
+        if st.button("🚀 10페이지 종합 의사결정 보고서 빌드 개시", use_container_width=True):
+            with st.spinner("최고의사결정자를 위한 10페이지 전문가용 종합 진단서를 렌더링하고 있습니다..."):
                 rg.generate_docx_report(site_id, docx_path)
                 rg.generate_xlsx_report(site_id, xlsx_path)
-                st.success("🎉 보고서 빌드 완료! 아래 다운로드 링크가 활성화되었습니다.")
+                st.success("🎉 10페이지 정밀 종합 보고서 파일 빌드에 성공하였습니다!")
+                st.rerun()
                 
     # 다운로드 제공
     c_down1, c_down2 = st.columns(2)
@@ -167,140 +104,90 @@ else:
         if os.path.exists(docx_path):
             with open(docx_path, "rb") as file:
                 st.download_button(
-                    label="📥 1페이지 Word 요약서 다운로드 (DOCX)",
+                    label="📥 최고의사결정자 대면용 10페이지 Word 보고서 다운로드 (DOCX)",
                     data=file,
-                    file_name=f"{site['site_name']}_에너지관리요약서.docx",
+                    file_name=f"{site['site_name']}_에너지정밀종합진단보고서_10P.docx",
                     mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     use_container_width=True
                 )
         else:
-            st.button("📥 (빌드 전) Word 다운로드 대기 중", disabled=True, use_container_width=True)
+            st.button("📥 (빌드 대기 중) Word 보고서", disabled=True, use_container_width=True)
             
     with c_down2:
         if os.path.exists(xlsx_path):
             with open(xlsx_path, "rb") as file:
                 st.download_button(
-                    label="📥 종합 진단 데이터 엑셀 다운로드 (XLSX)",
+                    label="📥 백업 데이터 엑셀 파일 다운로드 (XLSX)",
                     data=file,
-                    file_name=f"{site['site_name']}_에너지종합진단.xlsx",
+                    file_name=f"{site['site_name']}_에너지진단데이터백업.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     use_container_width=True
                 )
         else:
-            st.button("📥 (빌드 전) Excel 다운로드 대기 중", disabled=True, use_container_width=True)
+            st.button("📥 (빌드 대기 중) 데이터 백업 엑셀", disabled=True, use_container_width=True)
 
-    # 5. 화면 미리보기 제공
+    # 5. 10페이지 종합 미리보기 (목차 및 아웃라인)
     st.markdown("---")
-    st.write("##### 📄 이사회 및 의사결정권자 대면 보고서 미리보기 (A4 레이아웃 기준)")
+    st.write("##### 📄 10페이지 종합 보고서 아웃라인 & 핵심 데이터 미리보기")
     
-    # 10% 절감 시나리오 데이터 확보
-    saving_10 = next((s for s in scenarios if s['rate_percent'] == 10), {"monthly_saving": 0, "annual_saving": 0, "five_year_saving": 0})
-    
-    # 옥상/태양광 정보
-    solar_cap = solar_info['expected_capacity_kw'] if solar_info else 0
-    solar_gen = solar_info['annual_generation_kwh'] if solar_info else 0
-    solar_benefit = solar_info['expected_annual_benefit'] if solar_info else 0
-    solar_note = solar_info['facility_burden_note'] if solar_info else "등록된 태양광 계획이 없습니다."
-    
-    # 리스크 체크 리스트 요약 구성
-    risk_html = ""
-    if not risks.empty:
-        for idx, r_row in risks.iterrows():
-            risk_html += f"• <b>{r_row['risk_type']}</b> ({r_row['risk_level']}): {r_row['verification_note']} (검증: {r_row['baseline_method']})<br/>"
-    else:
-        risk_html = "등록된 리스크 자가 진단 내역이 없습니다."
-        
-    # HTML 보고서 프레임워크 렌더링
+    # 표지 임시 렌더링
     st.markdown(f"""
-    <div class="report-preview-container">
-        <div class="report-title">에너지 비용 분석 및 관리 요약서</div>
-        <div class="report-meta">
-            보고대상: {site['report_target']}  |  시설명: {site['site_name']}  |  진단일자: {datetime.date.today().strftime('%Y년 %m월 %d일')}
-        </div>
-        
-        <div class="report-section">
-            <div class="report-section-title">1. 대상 시설 및 전기요금 개요</div>
-            <table style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
-                <tr>
-                    <td style="width: 20%; font-weight: bold; background: #f4f4f5; border: 1px solid #e4e4e7; padding: 0.4rem;">시설유형/주소</td>
-                    <td style="border: 1px solid #e4e4e7; padding: 0.4rem; text-align: left;">{site['site_type']} / {site['address']}</td>
-                    <td style="width: 20%; font-weight: bold; background: #f4f4f5; border: 1px solid #e4e4e7; padding: 0.4rem;">연간 전기요금</td>
-                    <td style="border: 1px solid #e4e4e7; padding: 0.4rem; text-align: left;">{energy_summary['total_amount']:,.0f} 원 ({energy_summary['total_usage']:,.0f} kWh)</td>
-                </tr>
-                <tr>
-                    <td style="font-weight: bold; background: #f4f4f5; border: 1px solid #e4e4e7; padding: 0.4rem;">관리책임자</td>
-                    <td style="border: 1px solid #e4e4e7; padding: 0.4rem; text-align: left;">{site['manager_name']} ({site['manager_phone']})</td>
-                    <td style="font-weight: bold; background: #f4f4f5; border: 1px solid #e4e4e7; padding: 0.4rem;">수요 피크 발생월</td>
-                    <td style="border: 1px solid #e4e4e7; padding: 0.4rem; text-align: left;">{energy_summary['max_demand_month']} ({energy_summary['max_demand']:,.1f} kW)</td>
-                </tr>
-            </table>
-        </div>
-        
-        <div class="report-section">
-            <div class="report-section-title">2. 에너지 비용 절감 목표 시나리오 (10% 절감 표준안)</div>
-            <table class="r-table">
-                <thead>
-                    <tr>
-                        <th>절감률 구간</th>
-                        <th>월평균 예상 절감액</th>
-                        <th>연간 예상 절감액</th>
-                        <th>5개년 누적 절감액</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>5% 절감</td>
-                        <td>{next((s['monthly_saving'] for s in scenarios if s['rate_percent'] == 5), 0):,.0f} 원</td>
-                        <td>{next((s['annual_saving'] for s in scenarios if s['rate_percent'] == 5), 0):,.0f} 원</td>
-                        <td style="font-weight: bold;">{next((s['five_year_saving'] for s in scenarios if s['rate_percent'] == 5), 0):,.0f} 원</td>
-                    </tr>
-                    <tr style="background: #eff6ff; font-weight: bold; color: #1e3a8a;">
-                        <td>10% 절감 (표준)</td>
-                        <td>{saving_10['monthly_saving']:,.0f} 원</td>
-                        <td>{saving_10['annual_saving']:,.0f} 원</td>
-                        <td>{saving_10['five_year_saving']:,.0f} 원</td>
-                    </tr>
-                    <tr>
-                        <td>20% 절감</td>
-                        <td>{next((s['monthly_saving'] for s in scenarios if s['rate_percent'] == 20), 0):,.0f} 원</td>
-                        <td>{next((s['annual_saving'] for s in scenarios if s['rate_percent'] == 20), 0):,.0f} 원</td>
-                        <td style="font-weight: bold;">{next((s['five_year_saving'] for s in scenarios if s['rate_percent'] == 20), 0):,.0f} 원</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        
-        <div class="report-section">
-            <div class="report-section-title">3. 건물 에너지 개선 우선순위 TOP 3</div>
-            <div style="font-size: 0.8rem; line-height: 1.4; color: #374151;">
-                {rec_text}
-            </div>
-        </div>
-        
-        <div class="report-section">
-            <div class="report-section-title">4. 신재생에너지(태양광) 도입 시나리오 및 시설 실제 부담</div>
-            <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 1rem; font-size: 0.8rem;">
-                <div>
-                    <b>• 예상 설치 용량:</b> {solar_cap:,.1f} kW<br/>
-                    <b>• 연간 발전량:</b> {solar_gen:,.0f} kWh<br/>
-                    <b>• 연간 수익:</b> {solar_benefit:,.0f} 원
-                </div>
-                <div style="background: #fdf2f8; border: 1px solid #fbcfe8; border-radius: 6px; padding: 0.5rem; color: #9d174d;">
-                    <b>💡 시설 특이사항 및 부담:</b><br/>
-                    {solar_note}
-                </div>
-            </div>
-        </div>
-        
-        <div class="report-section">
-            <div class="report-section-title">5. 성과 검증 방안 및 리스크 대책</div>
-            <div style="font-size: 0.8rem; line-height: 1.4; color: #374151;">
-                {risk_html}
-            </div>
-        </div>
-        
-        <div style="border-top: 1px solid #09090b; padding-top: 0.5rem; text-align: center; font-size: 0.75rem; color: #71717a; margin-top: 2rem;">
-            🛡️ Facility Energy Guardian - KERI AI Public Sector Training
+    <div class="doc-page-cover">
+        <h1 style="color: #1e3a8a; font-size: 1.85rem; margin-top: 1rem;">에너지 비용 분석 및 효율화 정밀 진단 종합 보고서</h1>
+        <p style="color: #6b7280; font-size: 0.9rem; margin-bottom: 3rem;">시설 전력 사용 패턴 분석 및 신재생에너지(태양광) 도입 타당성 검토</p>
+        <div style="text-align: left; max-width: 400px; margin: 0 auto; border-top: 1px solid #e4e4e7; padding-top: 1rem; font-size: 0.825rem; color: #374151;">
+            • <b>제 출 처 :</b> {site['report_target']}<br/>
+            • <b>진단 대상 :</b> {site['site_name']}<br/>
+            • <b>제 출 자 :</b> 건물시설관리팀장 {site['manager_name']}<br/>
+            • <b>제출 일자 :</b> {datetime.date.today().strftime('%Y년 %m월 %d일')}
         </div>
     </div>
     """, unsafe_allow_html=True)
+    
+    # 각 페이지 탭 아코디언 제공
+    st.markdown("##### 🔍 페이지별 수록 내용 요약 확인")
+    
+    with st.expander("📄 [Page 2] Executive Summary (요약 및 목차)"):
+        st.write("최고의사결정자를 위한 한 눈에 보는 요약 내용과 본서의 8개 장 목차가 제공됩니다.")
+        st.info(f"• **연간 전기요금**: {energy_summary['total_amount']/1000000:,.1f} 백만원 발생\n"
+                f"• **10% 타겟 달성 시**: 연간 약 {next((s['annual_saving'] for s in scenarios if s['rate_percent'] == 10), 0)/10000:,.0f} 만원 절감 (5년 누적 {next((s['five_year_saving'] for s in scenarios if s['rate_percent'] == 10), 0)/1000000:,.1f} 백만원 편익)")
+        
+    with st.expander("📄 [Page 3] 1장. 시설 개요 및 관리 범위"):
+        st.write("사업장의 기초 하드웨어 사양 및 전력 공급망 계통 범위에 대해 정의합니다.")
+        st.write(f"- 유형: {site['site_type']}  |  주소: {site['address']}")
+        st.write(f"- 총 등록된 개별 건물 수: {len(buildings_scored)}개동")
+        
+    with st.expander("📄 [Page 4] 2장. 전력 요금 및 사용량 현황 분석"):
+        st.write("12개월 전력 청구 데이터와 여름/겨울 피크 원인 등 월별 요금 패턴을 분석합니다.")
+        st.write(f"- 연간 누적 사용량: {energy_summary['total_usage']:,.0f} kWh")
+        st.write(f"- 최대 피크월: {energy_summary['max_demand_month']} ({energy_summary['max_demand']:,.1f} kW 기록)")
+        
+    with st.expander("📄 [Page 5] 3장. 에너지 비용 절감 시나리오 및 경제성 평가"):
+        st.write("목표 절감률(5%~20%) 구간에 맞춰 ESCO 사업 추진 시 발생하는 5개년 누적 재무 성과표가 수록됩니다.")
+        st.dataframe(pd.DataFrame(scenarios), use_container_width=True)
+        
+    with st.expander("📄 [Page 6] 4장. 건물별 효율 개선 우선순위 스코어링"):
+        st.write("가중치 공식(전기비중 40 / 태양광 25 / 시설부담 20 / 자료수준 15)을 적용해 도출된 건물별 종합 평가표입니다.")
+        if not buildings_scored.empty:
+            st.dataframe(buildings_scored[['rank', 'building_name', 'use_type', 'total_score']], use_container_width=True)
+            
+    with st.expander("📄 [Page 7] 5장. 우선순위 TOP 3 건물 상세 분석"):
+        st.write("종합 스코어가 가장 높은 상위 3개 건물에 대해 기술적인 시공 타당성 및 소견을 보고합니다.")
+        st.info(rec_text)
+        
+    with st.expander("📄 [Page 8] 6장. 신재생에너지(태양광) 도입 타당성 모의"):
+        st.write("유휴 옥상 공간 가용면적을 기준으로 한 예상 설치 용량(kW) 및 경제적 가치 요약입니다.")
+        if solar_info:
+            st.write(f"• **예상 용량**: {solar_info['expected_capacity_kw']:,.1f} kW  |  **연간 발전량**: {solar_info['annual_generation_kwh']:,.0f} kWh")
+            st.write(f"• **연간 혜택**: {solar_info['expected_annual_benefit']/10000:,.0f} 만원/년")
+            st.warning(f"• **안전 검토 메모**: {solar_info['facility_burden_note']}")
+            
+    with st.expander("📄 [Page 9] 7장. 에너지 효율화 사업(ESCO) 도입 리스크 진단"):
+        st.write("절감액 미달, 성과 측정 시비, O&M 관리 한계 등 5대 리스크와 이에 매핑된 대응 조치입니다.")
+        if not risks.empty:
+            st.dataframe(risks[['risk_type', 'risk_level', 'verification_note']], use_container_width=True)
+            
+    with st.expander("📄 [Page 10] 8장. 성과 검증(M&V) 설계 및 후속 로드맵"):
+        st.write("사업 이후 전력 요금 비교 검증(M&V) 주기 제안과 향후 결재 단계 마일스톤 일정이 기술됩니다.")
+        st.write("- **제안 검증 주기**: 월간/분기 보고 연동")
+        st.write("- **마일스톤**: D-Day 보고서 승인 ➡️ D+30 ESCO 입찰 ➡️ D+75 시공 ➡️ D+90 검증 운영 개시")
