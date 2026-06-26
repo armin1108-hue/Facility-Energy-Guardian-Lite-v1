@@ -1,0 +1,18 @@
+# Python virtual environment
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local SQLite Database
+data/facility_energy.db
+
+# Generated reports & temporary files
+reports/
+*.docx
+*.xlsx
+
+# Streamlit runtime / config
+.streamlit/
